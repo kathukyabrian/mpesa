@@ -11,7 +11,7 @@ import java.util.Base64;
 import java.util.Date;
 
 public class DarajaUtil {
-    private static final String CERTIFICATE_PATH = "/certs/mpesa-production.cer";
+    private static final String CERTIFICATE_PATH = "/mpesa-production.cer";
 
     public static String generateTimestamp() {
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat("yyyyMMddHHmmss");

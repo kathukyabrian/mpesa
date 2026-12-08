@@ -6,9 +6,7 @@ import io.github.kathukyabrian.config.ApplicationProperties;
 import io.github.kathukyabrian.constants.ServiceConstants;
 import io.github.kathukyabrian.core.factory.ServiceRepositoryFactory;
 import io.github.kathukyabrian.dto.*;
-import io.github.kathukyabrian.dto.result.CallBackItem;
-import io.github.kathukyabrian.dto.result.DarajaSTKCallBack;
-import io.github.kathukyabrian.dto.result.MpesaResult;
+import io.github.kathukyabrian.dto.result.*;
 import io.github.kathukyabrian.util.DarajaUtil;
 import io.github.kathukyabrian.util.HttpUtil;
 import okhttp3.MediaType;
@@ -16,7 +14,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class Mpesa {
@@ -134,6 +135,7 @@ public class Mpesa {
         request.setPartyA(applicationProperties.getIdentifier());
         request.setIdentifierType(applicationProperties.getTransactionType().equals("CustomerPayBillOnline") ? "4" : "2");
         request.setResultUrl(applicationProperties.getAccountBalanceCallbackUrl());
+        request.setQueueTimeOutUrl(applicationProperties.getAccountBalanceCallbackUrl());
 
         return makeQueryAccountBalanceRequest(applicationProperties.getAccountBalanceUrl(), accessToken, request);
     }
@@ -150,8 +152,53 @@ public class Mpesa {
         request.setPartyA(externalAccountBalanceRequest.getShortCode());
         request.setIdentifierType(externalAccountBalanceRequest.getTransactionType().equals("CustomerPayBillOnline") ? "4" : "2");
         request.setResultUrl(externalAccountBalanceRequest.getCallbackUrl());
+        request.setQueueTimeOutUrl(externalAccountBalanceRequest.getCallbackUrl());
 
         return makeQueryAccountBalanceRequest(applicationProperties.getAccountBalanceUrl(), accessToken, request);
+    }
+
+    public static AccountBalanceResult handleAccountBalanceResult(MpesaAccountBalanceResult result) {
+        AccountBalanceResult accountBalanceResult = new AccountBalanceResult();
+
+        if (result.getResult() == null) {
+            return null;
+        }
+
+        accountBalanceResult.setCode(result.getResult().getResultCode());
+        accountBalanceResult.setSuccess("0".equals(result.getResult().getResultCode()));
+        accountBalanceResult.setDescription(result.getResult().getResultDesc());
+        accountBalanceResult.setOriginatorConversationId(result.getResult().getOriginatorConversationId());
+        accountBalanceResult.setConversationId(result.getResult().getConversationId());
+
+        String accountBalanceString = "";
+        if (result.getResult().getResultParameters() != null && result.getResult().getResultParameters().getResultParameter() != null) {
+            List<MpesaAccountBalanceResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
+            for (MpesaAccountBalanceResultParameterItem item : resultParameters) {
+                if (item.getKey().equals("AccountBalance")) {
+                    accountBalanceString = item.getValue();
+                    break;
+                }
+            }
+        }
+
+        if (accountBalanceResult.isSuccess()) {
+            List<Map<String, Object>> accountsList = new ArrayList<>();
+            String[] accounts = accountBalanceString.split("&");
+            for (String account : accounts) {
+                String[] fields = account.split("\\|");
+                Map<String, Object> record = new HashMap<>();
+                record.put("name", fields[0]);
+                record.put("currency", fields[1]);
+                record.put("balance", new BigDecimal(fields[2]));
+                record.put("availableBalance", new BigDecimal(fields[3]));
+                accountsList.add(record);
+            }
+            accountBalanceResult.setAccounts(accountsList);
+        } else {
+            accountBalanceResult.setAccounts(new ArrayList<>());
+        }
+
+        return accountBalanceResult;
     }
 
     private static STKRequest createSTKRequest(Integer amount, String phoneNumber, String shortCode, String identifier, String accountRef, String transactionDesc, String transactionType, String callbackUrl) {

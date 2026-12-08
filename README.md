@@ -206,6 +206,27 @@ request.setCallbackUrl("https://test.com");
 MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance(request);
 ```
 
+#### Account Balance Callback
+- in your callback endpoint, use the __handleAccountBalanceResult(MpesaAccountBalanceResult result)__ method to handle your callback
+
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.result.MpesaAccountBalanceResult;
+import io.github.kathukyabrian.dto.result.AccountBalanceResult;
+import org.springframework.web.bind.annotation.*;
+
+@RequestMapping("/api/payments")
+@RestController
+public class PaymentResource {
+    
+    @PostMapping("/balance/callback")
+    public void handleCallback(@RequestBody MpesaAccountBalanceResult result) {
+        AccountBalanceResult accountBalanceResult = Mpesa.handleAccountBalanceResult(result);
+        // process callback
+    }
+}
+```
+
 ## Contributing
 Contributions are welcome.
 1. Fork the repository
