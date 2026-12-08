@@ -123,6 +123,37 @@ public class Mpesa {
         return makeQueryTransactionRequest(applicationProperties.getQueryUrl(), externalRequest.getOriginatorConversationId(), accessToken, request);
     }
 
+    public static AccountBalanceResponse queryAccountBalance(String username, String password) {
+        ApplicationProperties applicationProperties = ServiceRepositoryFactory.getApplicationProperties();
+
+        String accessToken = Auth.getAccessToken(logger);
+
+        MpesaAccountBalanceRequest request = new MpesaAccountBalanceRequest();
+        request.setInitiator(username);
+        request.setSecurityCredential(DarajaUtil.encryptUsingPublicKey(password));
+        request.setPartyA(applicationProperties.getIdentifier());
+        request.setIdentifierType(applicationProperties.getTransactionType().equals("CustomerPayBillOnline") ? "4" : "2");
+        request.setResultUrl(applicationProperties.getAccountBalanceCallbackUrl());
+
+        return makeQueryAccountBalanceRequest(applicationProperties.getAccountBalanceUrl(), accessToken, request);
+    }
+
+    public static AccountBalanceResponse queryAccountBalance(ExternalAccountBalanceRequest externalAccountBalanceRequest) {
+
+        ApplicationProperties applicationProperties = ServiceRepositoryFactory.getApplicationProperties();
+
+        String accessToken = Auth.getAccessToken(externalAccountBalanceRequest.getConsumerKey(), externalAccountBalanceRequest.getConsumerSecret(), logger);
+
+        MpesaAccountBalanceRequest request = new MpesaAccountBalanceRequest();
+        request.setInitiator(externalAccountBalanceRequest.getUsername());
+        request.setSecurityCredential(DarajaUtil.encryptUsingPublicKey(externalAccountBalanceRequest.getPassword()));
+        request.setPartyA(externalAccountBalanceRequest.getShortCode());
+        request.setIdentifierType(externalAccountBalanceRequest.getTransactionType().equals("CustomerPayBillOnline") ? "4" : "2");
+        request.setResultUrl(externalAccountBalanceRequest.getCallbackUrl());
+
+        return makeQueryAccountBalanceRequest(applicationProperties.getAccountBalanceUrl(), accessToken, request);
+    }
+
     private static STKRequest createSTKRequest(Integer amount, String phoneNumber, String shortCode, String identifier, String accountRef, String transactionDesc, String transactionType, String callbackUrl) {
         STKRequest stkRequest = new STKRequest();
         stkRequest.setTimeStamp(DarajaUtil.generateTimestamp());
@@ -158,8 +189,6 @@ public class Mpesa {
         } catch (IOException e) {
             logger.error("Encountered exception ", e);
         }
-
-        logger.info("system|got response from daraja: ******");
 
         STKSuccessResponse successResponse = null;
         STKErrorResponse errorResponse = null;
@@ -197,6 +226,25 @@ public class Mpesa {
             return new MpesaQueryTransactionResponse(originatorConversationId, queryTransactionResponse.getResultCode(), queryTransactionResponse.getResultDescription(), "0".equals(queryTransactionResponse.getResultCode()));
         } catch (IOException ex) {
             return new MpesaQueryTransactionResponse(originatorConversationId, "-1", ex.getMessage(), false);
+        }
+    }
+
+    private static AccountBalanceResponse makeQueryAccountBalanceRequest(String url, String accessToken, MpesaAccountBalanceRequest request) {
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Authorization", "Bearer " + accessToken);
+
+        try {
+            String requestStr = objectMapper.writeValueAsString(request);
+            String response = HttpUtil.post(url, requestStr, headers, MediaType.get("application/json; charset=utf-8"));
+            MpesaAccountBalanceResponse accountBalanceResponse = objectMapper.readValue(response, MpesaAccountBalanceResponse.class);
+            return new AccountBalanceResponse(accountBalanceResponse.getConversationId(),
+                    accountBalanceResponse.getResponseCode(),
+                    accountBalanceResponse.getResponseDescription(),
+                    "0".equals(accountBalanceResponse.getResponseCode()));
+        } catch (IOException ex) {
+            return new AccountBalanceResponse(null, "-1", ex.getMessage(), false);
         }
     }
 }

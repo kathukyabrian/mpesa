@@ -14,6 +14,8 @@ public class ServiceConstants {
     public static String AUTH_URL_CONFIG_KEY = "auth-url";
     public static String PAYMENT_URL_CONFIG_KEY = "payment-url";
     public static String QUERY_URL_CONFIG_KEY = "query-url";
+    public static String ACCOUNT_BALANCE_URL_CONFIG_KEY = "account-balance-url";
+    public static String ACCOUNT_BALANCE_CALLBACK_URL_CONFIG_KEY = "account-balance-callback-url";
 
     public static String MPESA_CALLBACK_PHONE_NUMBER_KEY = "PhoneNumber";
     public static String MPESA_CALLBACK_AMOUNT_KEY = "Amount";

@@ -34,6 +34,8 @@ public class ConfigUtil {
         applicationProperties.setAuthUrl(properties.getProperty(ServiceConstants.AUTH_URL_CONFIG_KEY));
         applicationProperties.setPaymentUrl(properties.getProperty(ServiceConstants.PAYMENT_URL_CONFIG_KEY));
         applicationProperties.setQueryUrl(properties.getProperty(ServiceConstants.QUERY_URL_CONFIG_KEY));
+        applicationProperties.setAccountBalanceUrl(properties.getProperty(ServiceConstants.ACCOUNT_BALANCE_URL_CONFIG_KEY));
+        applicationProperties.setAccountBalanceCallbackUrl(properties.getProperty(ServiceConstants.ACCOUNT_BALANCE_CALLBACK_URL_CONFIG_KEY));
 
         return applicationProperties;
     }
@@ -76,6 +78,8 @@ public class ConfigUtil {
         if (applicationProperties.getPaymentUrl() == null || applicationProperties.getPaymentUrl().isEmpty()) {
             reason = ServiceConstants.PAYMENT_URL_CONFIG_KEY;
         }
+
+        // account balance is an optional feature
 
         if (reason != null) {
             throw new ConfigurationException(reason + " cannot be null or empty");

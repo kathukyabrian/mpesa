@@ -21,4 +21,8 @@ public class DarajaUtil {
         return Base64.getEncoder().encodeToString(rawAccessToken.getBytes(StandardCharsets.UTF_8));
     }
 
+    public static String encryptUsingPublicKey(String text) {
+        String encrypted = "";
+        return encrypted;
+    }
 }
