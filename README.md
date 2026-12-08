@@ -175,6 +175,37 @@ request.setOriginatorConversationId("conversationId");
 MpesaQueryTransactionResponse response = Mpesa.queryTransaction(request);
 ```
 
+#### Query Account Balance(single config)
+- make the call to the framework with the conversation id
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.MpesaAccountBalanceResponse;
+
+
+MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance("username", "password");
+```
+
+
+#### Query Transaction Status(multiple configs)
+- construct an ExternalQueryTransactionRequest and submit to the framework
+
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.ExternalAccountBalanceRequest;
+import io.github.kathukyabrian.dto.MpesaQueryTransactionResponse;
+
+ExternalAccountBalanceRequest request = new ExternalAccountBalanceRequest();
+request.setConsumerKey("consumerKey");
+request.setConsumerSecret("consumerSecret");
+request.setUsername("username");
+request.setPassword("password");
+request.setShortCode("shortcode");
+request.setTransactionType("CustomerPaybillOnline");
+request.setCallbackUrl("https://test.com");
+
+MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance(request);
+```
+
 ## Contributing
 Contributions are welcome.
 1. Fork the repository
