@@ -14,4 +14,6 @@ public class ApplicationProperties {
     private String authUrl;
     private String paymentUrl;
     private String queryUrl;
+    private String accountBalanceUrl;
+    private String accountBalanceCallbackUrl;
 }

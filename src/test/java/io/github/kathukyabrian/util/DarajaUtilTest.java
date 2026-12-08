@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+
 class DarajaUtilTest {
 
     @Test
@@ -35,5 +37,10 @@ class DarajaUtilTest {
         String decrypted = new String(Base64.getDecoder().decode(accessToken.getBytes()), StandardCharsets.UTF_8);
 
         assert decrypted.equals("bbb:aaa");
+    }
+
+    @Test
+    void testEncryptUsingPublicKeyLoadsBundledCertificate() {
+        assertDoesNotThrow(() -> DarajaUtil.encryptUsingPublicKey("test"));
     }
 }

@@ -26,10 +26,10 @@ For Maven:
 <dependency>
     <groupId>io.github.kathukyabrian</groupId>
     <artifactId>mpesa</artifactId>
-    <version>1.0.6</version>
+    <version>1.0.8</version>
 </dependency>
 ```
-Latest Version: 1.0.6
+Latest Version: 1.0.8
 
 ## Quick Start
 ### Configuration
@@ -46,21 +46,25 @@ consumer-secret=
 auth-url=https://sandbox.safaricom.co.ke/oauth/v1/generate
 payment-url=https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest
 query-url=https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query
+account-balance-url=https://api.safaricom.co.ke/mpesa/accountbalance/v1/query
+account-balance-callback-url=
 ```
 
 ### Properties Description
-| Property         | Description                                                                                                                  |
-|------------------|------------------------------------------------------------------------------------------------------------------------------|
-| short-code       | Unique code given by Mpesa to a merchant to accept payments.                                                                 |
-| identifier       | Organization identifier used for authentication. In most cases this is the same value as the shortcode.                      |
-| transaction-type | Either __CustomerPayBillOnline__ for Paybill or __CustomerBuyGoodsOnline__ for till.                                         |
-| pass-key         | Provided by Daraja upon go live to be used to generate password during STK Push request.                                     |
-| callback-url     | The URL that will receive the callback upon payment completion.                                                              |
-| consumer-key     | Credentials provided by Daraja to authenticate the application.                                                              |
-| consumer-secret  | Credentials provided by Daraja to authenticate the application.                                                              |
-| auth-url         | The url provided by Daraja to be used to authenticate the application. Expects the __consumer key__ and __consumer secret__. |
-| payment-url      | The url provided by Daraja to  be used to initiate USSD push request                                                         |
-| query-url        | The url provided by Daraja to be used to query transaction status                                                            |
+| Property                     | Description                                                                                                                  |
+|------------------------------|------------------------------------------------------------------------------------------------------------------------------|
+| short-code                   | Unique code given by Mpesa to a merchant to accept payments.                                                                 |
+| identifier                   | Organization identifier used for authentication. In most cases this is the same value as the shortcode.                      |
+| transaction-type             | Either __CustomerPayBillOnline__ for Paybill or __CustomerBuyGoodsOnline__ for till.                                         |
+| pass-key                     | Provided by Daraja upon go live to be used to generate password during STK Push request.                                     |
+| callback-url                 | The URL that will receive the callback upon payment completion.                                                              |
+| consumer-key                 | Credentials provided by Daraja to authenticate the application.                                                              |
+| consumer-secret              | Credentials provided by Daraja to authenticate the application.                                                              |
+| auth-url                     | The url provided by Daraja to be used to authenticate the application. Expects the __consumer key__ and __consumer secret__. |
+| payment-url                  | The url provided by Daraja to  be used to initiate USSD push request                                                         |
+| query-url                    | The url provided by Daraja to be used to query transaction status                                                            |
+| account-balance-url          | The url provided by Daraja to be used to query account balance                                                               |
+| account-balance-callback-url | The URL that will receive the callback upon a balance query                                                                  |
 
 ## Create Mpesa Config
 ```java
@@ -169,6 +173,58 @@ request.setShortCode("123456");
 request.setPassKey("passkey");
 request.setOriginatorConversationId("conversationId");
 MpesaQueryTransactionResponse response = Mpesa.queryTransaction(request);
+```
+
+#### Query Account Balance(single config)
+- make the call to the framework with the conversation id
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.MpesaAccountBalanceResponse;
+
+
+MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance("username", "password");
+```
+
+
+#### Query Transaction Status(multiple configs)
+- construct an ExternalQueryTransactionRequest and submit to the framework
+
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.ExternalAccountBalanceRequest;
+import io.github.kathukyabrian.dto.MpesaQueryTransactionResponse;
+
+ExternalAccountBalanceRequest request = new ExternalAccountBalanceRequest();
+request.setConsumerKey("consumerKey");
+request.setConsumerSecret("consumerSecret");
+request.setUsername("username");
+request.setPassword("password");
+request.setShortCode("shortcode");
+request.setTransactionType("CustomerPaybillOnline");
+request.setCallbackUrl("https://test.com");
+
+MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance(request);
+```
+
+#### Account Balance Callback
+- in your callback endpoint, use the __handleAccountBalanceResult(MpesaAccountBalanceResult result)__ method to handle your callback
+
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.result.MpesaAccountBalanceResult;
+import io.github.kathukyabrian.dto.result.AccountBalanceResult;
+import org.springframework.web.bind.annotation.*;
+
+@RequestMapping("/api/payments")
+@RestController
+public class PaymentResource {
+    
+    @PostMapping("/balance/callback")
+    public void handleCallback(@RequestBody MpesaAccountBalanceResult result) {
+        AccountBalanceResult accountBalanceResult = Mpesa.handleAccountBalanceResult(result);
+        // process callback
+    }
+}
 ```
 
 ## Contributing
