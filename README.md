@@ -26,10 +26,10 @@ For Maven:
 <dependency>
     <groupId>io.github.kathukyabrian</groupId>
     <artifactId>mpesa</artifactId>
-    <version>1.0.7</version>
+    <version>1.0.8</version>
 </dependency>
 ```
-Latest Version: 1.0.7
+Latest Version: 1.0.8
 
 ## Quick Start
 ### Configuration
