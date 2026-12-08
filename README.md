@@ -186,8 +186,8 @@ MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance("username", "pa
 ```
 
 
-#### Query Transaction Status(multiple configs)
-- construct an ExternalQueryTransactionRequest and submit to the framework
+#### Query Account Balance(multiple configs)
+- construct an ExternalAccountBalanceRequest and submit to the framework
 
 ```java
 import io.github.kathukyabrian.core.Mpesa;
