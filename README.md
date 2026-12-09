@@ -213,6 +213,7 @@ MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance(request);
 
 ```java
 import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.result.GenericDarajaResult;
 import io.github.kathukyabrian.dto.result.MpesaAccountBalanceResult;
 import io.github.kathukyabrian.dto.result.AccountBalanceResult;
 import org.springframework.web.bind.annotation.*;
@@ -220,9 +221,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/payments")
 @RestController
 public class PaymentResource {
-    
+
     @PostMapping("/balance/callback")
-    public void handleCallback(@RequestBody MpesaAccountBalanceResult result) {
+    public void handleCallback(@RequestBody GenericDarajaResult result) {
         AccountBalanceResult accountBalanceResult = Mpesa.handleAccountBalanceResult(result);
         // process callback
     }
@@ -265,17 +266,19 @@ ReversalResponse response = Mpesa.reverse(request);
 
 ```java
 import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.result.GenericDarajaResult;
 import io.github.kathukyabrian.dto.result.MpesaAccountBalanceResult;
 import io.github.kathukyabrian.dto.result.AccountBalanceResult;
+import io.github.kathukyabrian.dto.result.ReversalResult;
 import org.springframework.web.bind.annotation.*;
 
 @RequestMapping("/api/payments")
 @RestController
 public class PaymentResource {
-    
-    @PostMapping("/balance/callback")
-    public void handleCallback(@RequestBody MpesaAccountBalanceResult result) {
-        AccountBalanceResult accountBalanceResult = Mpesa.handleAccountBalanceResult(result);
+
+    @PostMapping("/reversal/callback")
+    public void handleCallback(@RequestBody GenericDarajaResult result) {
+        ReversalResult reversalResult = Mpesa.handleTransactionReversalResult(result);
         // process callback
     }
 }

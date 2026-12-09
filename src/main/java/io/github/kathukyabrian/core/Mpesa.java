@@ -157,7 +157,7 @@ public class Mpesa {
         return makeQueryAccountBalanceRequest(applicationProperties.getAccountBalanceUrl(), accessToken, request);
     }
 
-    public static AccountBalanceResult handleAccountBalanceResult(MpesaAccountBalanceResult result) {
+    public static AccountBalanceResult handleAccountBalanceResult(GenericDarajaResult result) {
         AccountBalanceResult accountBalanceResult = new AccountBalanceResult();
 
         if (result.getResult() == null) {
@@ -172,8 +172,8 @@ public class Mpesa {
 
         String accountBalanceString = "";
         if (result.getResult().getResultParameters() != null && result.getResult().getResultParameters().getResultParameter() != null) {
-            List<MpesaAccountBalanceResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
-            for (MpesaAccountBalanceResultParameterItem item : resultParameters) {
+            List<GenericDarajaResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
+            for (GenericDarajaResultParameterItem item : resultParameters) {
                 if (item.getKey().equals("AccountBalance")) {
                     accountBalanceString = item.getValue();
                     break;
@@ -236,49 +236,49 @@ public class Mpesa {
         return makeReversalRequest(applicationProperties.getReversalUrl(), accessToken, request);
     }
 
-    // todo: complete this...
-    public static AccountBalanceResult handleTransactionReversalResult(MpesaAccountBalanceResult result) {
-        AccountBalanceResult accountBalanceResult = new AccountBalanceResult();
+    public static ReversalResult handleTransactionReversalResult(GenericDarajaResult result) {
+        ReversalResult reversalResult = new ReversalResult();
 
         if (result.getResult() == null) {
             return null;
         }
 
-        accountBalanceResult.setCode(result.getResult().getResultCode());
-        accountBalanceResult.setSuccess("0".equals(result.getResult().getResultCode()));
-        accountBalanceResult.setDescription(result.getResult().getResultDesc());
-        accountBalanceResult.setOriginatorConversationId(result.getResult().getOriginatorConversationId());
-        accountBalanceResult.setConversationId(result.getResult().getConversationId());
+        reversalResult.setCode(result.getResult().getResultCode());
+        reversalResult.setSuccess("0".equals(result.getResult().getResultCode()));
+        reversalResult.setDescription(result.getResult().getResultDesc());
+        reversalResult.setOriginatorConversationId(result.getResult().getOriginatorConversationId());
+        reversalResult.setConversationId(result.getResult().getConversationId());
+        reversalResult.setTransactionId(result.getResult().getTransactionId());
 
-        String accountBalanceString = "";
-        if (result.getResult().getResultParameters() != null && result.getResult().getResultParameters().getResultParameter() != null) {
-            List<MpesaAccountBalanceResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
-            for (MpesaAccountBalanceResultParameterItem item : resultParameters) {
-                if (item.getKey().equals("AccountBalance")) {
-                    accountBalanceString = item.getValue();
-                    break;
+        BigDecimal amount = null;
+        String payer = null;
+        String payee = null;
+        String transactionTime = null;
+        if (reversalResult.isSuccess()) {
+            if (result.getResult().getResultParameters() != null && result.getResult().getResultParameters().getResultParameter() != null) {
+                List<GenericDarajaResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
+                for (GenericDarajaResultParameterItem item : resultParameters) {
+                    if (item.getKey().equals("Amount")) {
+                        amount = new BigDecimal(item.getValue());
+                    }
+                    if (item.getKey().equals("CreditPartyPublicName")) {
+                        payer = item.getValue();
+                    }
+                    if (item.getKey().equals("DebitPartyPublicName")) {
+                        payee = item.getValue();
+                    }
+                    if (item.getKey().equals("TransCompletedTime")) {
+                        transactionTime = item.getValue();
+                    }
                 }
             }
         }
+        reversalResult.setAmount(amount);
+        reversalResult.setPayer(payer);
+        reversalResult.setPayee(payee);
+        reversalResult.setTransactionTime(transactionTime);
 
-        if (accountBalanceResult.isSuccess()) {
-            List<Map<String, Object>> accountsList = new ArrayList<>();
-            String[] accounts = accountBalanceString.split("&");
-            for (String account : accounts) {
-                String[] fields = account.split("\\|");
-                Map<String, Object> record = new HashMap<>();
-                record.put("name", fields[0]);
-                record.put("currency", fields[1]);
-                record.put("balance", new BigDecimal(fields[2]));
-                record.put("availableBalance", new BigDecimal(fields[3]));
-                accountsList.add(record);
-            }
-            accountBalanceResult.setAccounts(accountsList);
-        } else {
-            accountBalanceResult.setAccounts(new ArrayList<>());
-        }
-
-        return accountBalanceResult;
+        return reversalResult;
     }
 
 
@@ -305,7 +305,7 @@ public class Mpesa {
         String body = null;
         try {
             body = objectMapper.writeValueAsString(stkRequest);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException ignore) {
+        } catch (JsonProcessingException ignore) {
         }
 
         Map<String, String> headerMap = new HashMap<>();
@@ -322,7 +322,7 @@ public class Mpesa {
         STKErrorResponse errorResponse = null;
         try {
             successResponse = objectMapper.readValue(response, STKSuccessResponse.class);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (JsonProcessingException e) {
             try {
                 errorResponse = objectMapper.readValue(response, STKErrorResponse.class);
             } catch (JsonProcessingException ignore) {

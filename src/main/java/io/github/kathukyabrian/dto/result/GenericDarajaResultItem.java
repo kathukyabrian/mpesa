@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 
 @Data
-public class MpesaAccountBalanceResultItem {
+public class GenericDarajaResultItem {
     @JsonProperty("ResultType")
     private String resultType;
 
@@ -24,5 +24,5 @@ public class MpesaAccountBalanceResultItem {
     private String transactionId;
 
     @JsonProperty("ResultParameters")
-    private MpesaAccountBalanceResultParameter resultParameters;
+    private GenericDarajaResultParameter resultParameters;
 }
