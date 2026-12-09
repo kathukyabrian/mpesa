@@ -14,7 +14,9 @@ Supports STK Push, transaction status queries, authentication, and callback proc
 ## Features
 - Auth 
 - STK Push
-- Query Transaction Status(coming soon)
+- Query Transaction Status
+- Account Balance Query
+- Transaction Reversal 
 - Quick Configuration
 
 ## Getting Daraja Credentials
@@ -71,7 +73,6 @@ reversal-callback-url=
 | reversal-callback-url        | The URL that will receive the callback upon a reversal of a transaction                                                      |
 
 ### Usage
-- You are ready to use the library.
 
 #### STK Push(single config)
 - on your service method use the __requestPayment()__ method to request payment.
@@ -177,7 +178,7 @@ request.setConsumerSecret("consumerSecret");
 request.setUsername("username");
 request.setPassword("password");
 request.setShortCode("shortcode");
-request.setTransactionType("CustomerPaybillOnline");
+request.setTransactionType("CustomerBuyGoodsOnline|CustomerPayBillOnline");
 request.setCallbackUrl("https://test.com");
 
 MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance(request);
