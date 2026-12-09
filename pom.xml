@@ -14,8 +14,8 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
-        <log4j.version>2.26.0</log4j.version>
-        <jackson.version>2.22.0</jackson.version>
+        <log4j.version>2.26.1</log4j.version>
+        <jackson.version>2.22.4</jackson.version>
         <lombok.version>1.18.46</lombok.version>
     </properties>
 
