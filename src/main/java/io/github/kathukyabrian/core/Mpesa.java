@@ -201,6 +201,87 @@ public class Mpesa {
         return accountBalanceResult;
     }
 
+    public static ReversalResponse reverse(String username, String password, String transactionId, String amount) {
+        ApplicationProperties applicationProperties = ServiceRepositoryFactory.getApplicationProperties();
+
+        String accessToken = Auth.getAccessToken(logger);
+
+        MpesaTransactionReversalRequest request = new MpesaTransactionReversalRequest();
+        request.setInitiator(username);
+        request.setSecurityCredential(DarajaUtil.encryptUsingPublicKey(password));
+        request.setTransactionId(transactionId);
+        request.setAmount(amount);
+        request.setReceiverParty(applicationProperties.getShortCode());
+        request.setResultUrl(applicationProperties.getReversalCallbackUrl());
+        request.setQueueTimeOutUrl(applicationProperties.getReversalCallbackUrl());
+
+        return makeReversalRequest(applicationProperties.getReversalUrl(), accessToken, request);
+    }
+
+    public static ReversalResponse reverse(ExternalTransactionReversalRequest externalTransactionReversalRequest) {
+
+        ApplicationProperties applicationProperties = ServiceRepositoryFactory.getApplicationProperties();
+
+        String accessToken = Auth.getAccessToken(externalTransactionReversalRequest.getConsumerKey(), externalTransactionReversalRequest.getConsumerSecret(), logger);
+
+        MpesaTransactionReversalRequest request = new MpesaTransactionReversalRequest();
+        request.setInitiator(externalTransactionReversalRequest.getUsername());
+        request.setSecurityCredential(DarajaUtil.encryptUsingPublicKey(externalTransactionReversalRequest.getPassword()));
+        request.setTransactionId(externalTransactionReversalRequest.getTransactionCode());
+        request.setAmount(externalTransactionReversalRequest.getAmount());
+        request.setReceiverParty(externalTransactionReversalRequest.getShortCode());
+        request.setResultUrl(externalTransactionReversalRequest.getCallbackUrl());
+        request.setQueueTimeOutUrl(externalTransactionReversalRequest.getCallbackUrl());
+
+        return makeReversalRequest(applicationProperties.getReversalUrl(), accessToken, request);
+    }
+
+    // todo: complete this...
+    public static AccountBalanceResult handleTransactionReversalResult(MpesaAccountBalanceResult result) {
+        AccountBalanceResult accountBalanceResult = new AccountBalanceResult();
+
+        if (result.getResult() == null) {
+            return null;
+        }
+
+        accountBalanceResult.setCode(result.getResult().getResultCode());
+        accountBalanceResult.setSuccess("0".equals(result.getResult().getResultCode()));
+        accountBalanceResult.setDescription(result.getResult().getResultDesc());
+        accountBalanceResult.setOriginatorConversationId(result.getResult().getOriginatorConversationId());
+        accountBalanceResult.setConversationId(result.getResult().getConversationId());
+
+        String accountBalanceString = "";
+        if (result.getResult().getResultParameters() != null && result.getResult().getResultParameters().getResultParameter() != null) {
+            List<MpesaAccountBalanceResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
+            for (MpesaAccountBalanceResultParameterItem item : resultParameters) {
+                if (item.getKey().equals("AccountBalance")) {
+                    accountBalanceString = item.getValue();
+                    break;
+                }
+            }
+        }
+
+        if (accountBalanceResult.isSuccess()) {
+            List<Map<String, Object>> accountsList = new ArrayList<>();
+            String[] accounts = accountBalanceString.split("&");
+            for (String account : accounts) {
+                String[] fields = account.split("\\|");
+                Map<String, Object> record = new HashMap<>();
+                record.put("name", fields[0]);
+                record.put("currency", fields[1]);
+                record.put("balance", new BigDecimal(fields[2]));
+                record.put("availableBalance", new BigDecimal(fields[3]));
+                accountsList.add(record);
+            }
+            accountBalanceResult.setAccounts(accountsList);
+        } else {
+            accountBalanceResult.setAccounts(new ArrayList<>());
+        }
+
+        return accountBalanceResult;
+    }
+
+
     private static STKRequest createSTKRequest(Integer amount, String phoneNumber, String shortCode, String identifier, String accountRef, String transactionDesc, String transactionType, String callbackUrl) {
         STKRequest stkRequest = new STKRequest();
         stkRequest.setTimeStamp(DarajaUtil.generateTimestamp());
@@ -292,6 +373,25 @@ public class Mpesa {
                     "0".equals(accountBalanceResponse.getResponseCode()));
         } catch (IOException ex) {
             return new AccountBalanceResponse(null, "-1", ex.getMessage(), false);
+        }
+    }
+
+    private static ReversalResponse makeReversalRequest(String url, String accessToken, MpesaTransactionReversalRequest request) {
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Authorization", "Bearer " + accessToken);
+
+        try {
+            String requestStr = objectMapper.writeValueAsString(request);
+            String response = HttpUtil.post(url, requestStr, headers, MediaType.get("application/json; charset=utf-8"));
+            MpesaAccountBalanceResponse accountBalanceResponse = objectMapper.readValue(response, MpesaAccountBalanceResponse.class);
+            return new ReversalResponse(accountBalanceResponse.getConversationId(),
+                    accountBalanceResponse.getResponseCode(),
+                    accountBalanceResponse.getResponseDescription(),
+                    "0".equals(accountBalanceResponse.getResponseCode()));
+        } catch (IOException ex) {
+            return new ReversalResponse(null, "-1", ex.getMessage(), false);
         }
     }
 }

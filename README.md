@@ -26,10 +26,10 @@ For Maven:
 <dependency>
     <groupId>io.github.kathukyabrian</groupId>
     <artifactId>mpesa</artifactId>
-    <version>1.0.8</version>
+    <version>1.0.9</version>
 </dependency>
 ```
-Latest Version: 1.0.8
+Latest Version: 1.0.9
 
 ## Quick Start
 ### Configuration
@@ -48,6 +48,8 @@ payment-url=https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest
 query-url=https://sandbox.safaricom.co.ke/mpesa/stkpushquery/v1/query
 account-balance-url=https://api.safaricom.co.ke/mpesa/accountbalance/v1/query
 account-balance-callback-url=
+reversal-url=https://api.safaricom.co.ke/mpesa/reversal/v1/request
+reversal-callback-url=
 ```
 
 ### Properties Description
@@ -207,6 +209,58 @@ MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance(request);
 ```
 
 #### Account Balance Callback
+- in your callback endpoint, use the __handleAccountBalanceResult(MpesaAccountBalanceResult result)__ method to handle your callback
+
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.result.MpesaAccountBalanceResult;
+import io.github.kathukyabrian.dto.result.AccountBalanceResult;
+import org.springframework.web.bind.annotation.*;
+
+@RequestMapping("/api/payments")
+@RestController
+public class PaymentResource {
+    
+    @PostMapping("/balance/callback")
+    public void handleCallback(@RequestBody MpesaAccountBalanceResult result) {
+        AccountBalanceResult accountBalanceResult = Mpesa.handleAccountBalanceResult(result);
+        // process callback
+    }
+}
+```
+
+#### Reverse Transaction(single config)
+- make the call to the framework with the username, password, transaction code and amount
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.ReversalResponse;
+
+
+ReversalResponse response = Mpesa.reverse("username", "password", "transactionCode", "amount");
+```
+
+#### Reverse Transaction(multiple configs)
+- construct an ExternalAccountBalanceRequest and submit to the framework
+
+```java
+import io.github.kathukyabrian.core.Mpesa;
+import io.github.kathukyabrian.dto.ExternalTransactionReversalRequest;
+import io.github.kathukyabrian.dto.ReversalResponse;
+
+ExternalTransactionReversalRequest request = new ExternalTransactionReversalRequest();
+request.setConsumerKey("consumerKey");
+request.setConsumerSecret("consumerSecret");
+request.setUsername("username");
+request.setPassword("password");
+request.setShortCode("shortcode");
+request.setTransactionCode("transactionCode");
+request.setAmount("amount");
+request.setCallbackUrl("https://test.com");
+
+ReversalResponse response = Mpesa.reverse(request);
+```
+
+#### Transaction Reversal Callback
 - in your callback endpoint, use the __handleAccountBalanceResult(MpesaAccountBalanceResult result)__ method to handle your callback
 
 ```java

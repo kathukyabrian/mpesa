@@ -16,4 +16,6 @@ public class ApplicationProperties {
     private String queryUrl;
     private String accountBalanceUrl;
     private String accountBalanceCallbackUrl;
+    private String reversalUrl;
+    private String reversalCallbackUrl;
 }
