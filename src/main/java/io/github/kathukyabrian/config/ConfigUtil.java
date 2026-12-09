@@ -36,6 +36,8 @@ public class ConfigUtil {
         applicationProperties.setQueryUrl(properties.getProperty(ServiceConstants.QUERY_URL_CONFIG_KEY));
         applicationProperties.setAccountBalanceUrl(properties.getProperty(ServiceConstants.ACCOUNT_BALANCE_URL_CONFIG_KEY));
         applicationProperties.setAccountBalanceCallbackUrl(properties.getProperty(ServiceConstants.ACCOUNT_BALANCE_CALLBACK_URL_CONFIG_KEY));
+        applicationProperties.setReversalUrl(properties.getProperty(ServiceConstants.REVERSAL_URL_CONFIG_KEY));
+        applicationProperties.setReversalCallbackUrl(properties.getProperty(ServiceConstants.REVERSAL_CALLBACK_URL_CONFIG_KEY));
 
         return applicationProperties;
     }

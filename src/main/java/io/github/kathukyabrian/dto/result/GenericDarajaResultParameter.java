@@ -6,7 +6,7 @@ import lombok.Data;
 import java.util.List;
 
 @Data
-public class MpesaAccountBalanceResultParameter {
+public class GenericDarajaResultParameter {
     @JsonProperty("ResultParameter")
-   private List<MpesaAccountBalanceResultParameterItem> resultParameter;
+   private List<GenericDarajaResultParameterItem> resultParameter;
 }

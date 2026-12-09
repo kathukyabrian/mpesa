@@ -5,7 +5,7 @@
 
     <groupId>io.github.kathukyabrian</groupId>
     <artifactId>mpesa</artifactId>
-    <version>1.0.8</version>
+    <version>1.0.9</version>
 
     <name>mpesa</name>
     <description>easily integrate mpesa payments in your application.</description>
@@ -14,8 +14,8 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>17</maven.compiler.release>
-        <log4j.version>2.26.0</log4j.version>
-        <jackson.version>2.22.0</jackson.version>
+        <log4j.version>2.26.1</log4j.version>
+        <jackson.version>2.22.4</jackson.version>
         <lombok.version>1.18.46</lombok.version>
     </properties>
 
@@ -98,8 +98,8 @@
 
         <dependency>
             <groupId>com.squareup.okhttp3</groupId>
-            <artifactId>okhttp</artifactId>
-            <version>4.12.0</version>
+            <artifactId>okhttp-jvm</artifactId>
+            <version>5.5.1</version>
         </dependency>
 
         <!-- https://mvnrepository.com/artifact/org.projectlombok/lombok -->

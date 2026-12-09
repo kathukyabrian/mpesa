@@ -5,9 +5,6 @@ import lombok.Data;
 
 @Data
 public class MpesaAccountBalanceResponse {
-    @JsonProperty("requestId")
-    private String requestId;
-
     @JsonProperty("OriginatorConversationID")
     private String originatorConversationId;
 

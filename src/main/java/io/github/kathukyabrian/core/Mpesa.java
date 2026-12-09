@@ -157,7 +157,7 @@ public class Mpesa {
         return makeQueryAccountBalanceRequest(applicationProperties.getAccountBalanceUrl(), accessToken, request);
     }
 
-    public static AccountBalanceResult handleAccountBalanceResult(MpesaAccountBalanceResult result) {
+    public static AccountBalanceResult handleAccountBalanceResult(GenericDarajaResult result) {
         AccountBalanceResult accountBalanceResult = new AccountBalanceResult();
 
         if (result.getResult() == null) {
@@ -172,8 +172,8 @@ public class Mpesa {
 
         String accountBalanceString = "";
         if (result.getResult().getResultParameters() != null && result.getResult().getResultParameters().getResultParameter() != null) {
-            List<MpesaAccountBalanceResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
-            for (MpesaAccountBalanceResultParameterItem item : resultParameters) {
+            List<GenericDarajaResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
+            for (GenericDarajaResultParameterItem item : resultParameters) {
                 if (item.getKey().equals("AccountBalance")) {
                     accountBalanceString = item.getValue();
                     break;
@@ -201,6 +201,87 @@ public class Mpesa {
         return accountBalanceResult;
     }
 
+    public static ReversalResponse reverse(String username, String password, String transactionId, String amount) {
+        ApplicationProperties applicationProperties = ServiceRepositoryFactory.getApplicationProperties();
+
+        String accessToken = Auth.getAccessToken(logger);
+
+        MpesaTransactionReversalRequest request = new MpesaTransactionReversalRequest();
+        request.setInitiator(username);
+        request.setSecurityCredential(DarajaUtil.encryptUsingPublicKey(password));
+        request.setTransactionId(transactionId);
+        request.setAmount(amount);
+        request.setReceiverParty(applicationProperties.getShortCode());
+        request.setResultUrl(applicationProperties.getReversalCallbackUrl());
+        request.setQueueTimeOutUrl(applicationProperties.getReversalCallbackUrl());
+
+        return makeReversalRequest(applicationProperties.getReversalUrl(), accessToken, request);
+    }
+
+    public static ReversalResponse reverse(ExternalTransactionReversalRequest externalTransactionReversalRequest) {
+
+        ApplicationProperties applicationProperties = ServiceRepositoryFactory.getApplicationProperties();
+
+        String accessToken = Auth.getAccessToken(externalTransactionReversalRequest.getConsumerKey(), externalTransactionReversalRequest.getConsumerSecret(), logger);
+
+        MpesaTransactionReversalRequest request = new MpesaTransactionReversalRequest();
+        request.setInitiator(externalTransactionReversalRequest.getUsername());
+        request.setSecurityCredential(DarajaUtil.encryptUsingPublicKey(externalTransactionReversalRequest.getPassword()));
+        request.setTransactionId(externalTransactionReversalRequest.getTransactionCode());
+        request.setAmount(externalTransactionReversalRequest.getAmount());
+        request.setReceiverParty(externalTransactionReversalRequest.getShortCode());
+        request.setResultUrl(externalTransactionReversalRequest.getCallbackUrl());
+        request.setQueueTimeOutUrl(externalTransactionReversalRequest.getCallbackUrl());
+
+        return makeReversalRequest(applicationProperties.getReversalUrl(), accessToken, request);
+    }
+
+    public static ReversalResult handleTransactionReversalResult(GenericDarajaResult result) {
+        ReversalResult reversalResult = new ReversalResult();
+
+        if (result.getResult() == null) {
+            return null;
+        }
+
+        reversalResult.setCode(result.getResult().getResultCode());
+        reversalResult.setSuccess("0".equals(result.getResult().getResultCode()));
+        reversalResult.setDescription(result.getResult().getResultDesc());
+        reversalResult.setOriginatorConversationId(result.getResult().getOriginatorConversationId());
+        reversalResult.setConversationId(result.getResult().getConversationId());
+        reversalResult.setTransactionId(result.getResult().getTransactionId());
+
+        BigDecimal amount = null;
+        String payer = null;
+        String payee = null;
+        String transactionTime = null;
+        if (reversalResult.isSuccess()) {
+            if (result.getResult().getResultParameters() != null && result.getResult().getResultParameters().getResultParameter() != null) {
+                List<GenericDarajaResultParameterItem> resultParameters = result.getResult().getResultParameters().getResultParameter();
+                for (GenericDarajaResultParameterItem item : resultParameters) {
+                    if (item.getKey().equals("Amount")) {
+                        amount = new BigDecimal(item.getValue());
+                    }
+                    if (item.getKey().equals("CreditPartyPublicName")) {
+                        payer = item.getValue();
+                    }
+                    if (item.getKey().equals("DebitPartyPublicName")) {
+                        payee = item.getValue();
+                    }
+                    if (item.getKey().equals("TransCompletedTime")) {
+                        transactionTime = item.getValue();
+                    }
+                }
+            }
+        }
+        reversalResult.setAmount(amount);
+        reversalResult.setPayer(payer);
+        reversalResult.setPayee(payee);
+        reversalResult.setTransactionTime(transactionTime);
+
+        return reversalResult;
+    }
+
+
     private static STKRequest createSTKRequest(Integer amount, String phoneNumber, String shortCode, String identifier, String accountRef, String transactionDesc, String transactionType, String callbackUrl) {
         STKRequest stkRequest = new STKRequest();
         stkRequest.setTimeStamp(DarajaUtil.generateTimestamp());
@@ -224,7 +305,7 @@ public class Mpesa {
         String body = null;
         try {
             body = objectMapper.writeValueAsString(stkRequest);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException ignore) {
+        } catch (JsonProcessingException ignore) {
         }
 
         Map<String, String> headerMap = new HashMap<>();
@@ -241,7 +322,7 @@ public class Mpesa {
         STKErrorResponse errorResponse = null;
         try {
             successResponse = objectMapper.readValue(response, STKSuccessResponse.class);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (JsonProcessingException e) {
             try {
                 errorResponse = objectMapper.readValue(response, STKErrorResponse.class);
             } catch (JsonProcessingException ignore) {
@@ -292,6 +373,25 @@ public class Mpesa {
                     "0".equals(accountBalanceResponse.getResponseCode()));
         } catch (IOException ex) {
             return new AccountBalanceResponse(null, "-1", ex.getMessage(), false);
+        }
+    }
+
+    private static ReversalResponse makeReversalRequest(String url, String accessToken, MpesaTransactionReversalRequest request) {
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Authorization", "Bearer " + accessToken);
+
+        try {
+            String requestStr = objectMapper.writeValueAsString(request);
+            String response = HttpUtil.post(url, requestStr, headers, MediaType.get("application/json; charset=utf-8"));
+            MpesaAccountBalanceResponse accountBalanceResponse = objectMapper.readValue(response, MpesaAccountBalanceResponse.class);
+            return new ReversalResponse(accountBalanceResponse.getConversationId(),
+                    accountBalanceResponse.getResponseCode(),
+                    accountBalanceResponse.getResponseDescription(),
+                    "0".equals(accountBalanceResponse.getResponseCode()));
+        } catch (IOException ex) {
+            return new ReversalResponse(null, "-1", ex.getMessage(), false);
         }
     }
 }
