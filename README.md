@@ -14,7 +14,9 @@ Supports STK Push, transaction status queries, authentication, and callback proc
 ## Features
 - Auth 
 - STK Push
-- Query Transaction Status(coming soon)
+- Query Transaction Status
+- Account Balance Query
+- Transaction Reversal 
 - Quick Configuration
 
 ## Getting Daraja Credentials
@@ -66,35 +68,7 @@ account-balance-callback-url=
 | account-balance-url          | The url provided by Daraja to be used to query account balance                                                               |
 | account-balance-callback-url | The URL that will receive the callback upon a balance query                                                                  |
 
-## Create Mpesa Config
-```java
-package x.com.config;
-import io.github.kathukyabrian.core.ServiceRepository;
-import io.github.kathukyabrian.core.factory.ServiceRepositoryFactory;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.stereotype.Component;
-
-@Component
-public class MpesaConfig {
-    private ServiceRepository serviceRepository;
-    
-    @Bean
-    public ServiceRepository getServiceRepository() {
-        if(serviceRepository == null){
-            serviceRepository = ServiceRepositoryFactory.getServiceRepository();
-        }
-        return serviceRepository;
-    }
-    
-    public ServiceRepository getInstance() {
-        return this.serviceRepository;
-    }
-}
-```
-
 ### Usage
-- You are ready to use the library.
 
 #### STK Push(single config)
 - on your service method use the __requestPayment()__ method to request payment.
@@ -200,7 +174,7 @@ request.setConsumerSecret("consumerSecret");
 request.setUsername("username");
 request.setPassword("password");
 request.setShortCode("shortcode");
-request.setTransactionType("CustomerPaybillOnline");
+request.setTransactionType("CustomerBuyGoodsOnline|CustomerPayBillOnline");
 request.setCallbackUrl("https://test.com");
 
 MpesaAccountBalanceResponse response = Mpesa.queryAccountBalance(request);
