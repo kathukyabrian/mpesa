@@ -67,33 +67,8 @@ reversal-callback-url=
 | query-url                    | The url provided by Daraja to be used to query transaction status                                                            |
 | account-balance-url          | The url provided by Daraja to be used to query account balance                                                               |
 | account-balance-callback-url | The URL that will receive the callback upon a balance query                                                                  |
-
-## Create Mpesa Config
-```java
-package x.com.config;
-import io.github.kathukyabrian.core.ServiceRepository;
-import io.github.kathukyabrian.core.factory.ServiceRepositoryFactory;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.stereotype.Component;
-
-@Component
-public class MpesaConfig {
-    private ServiceRepository serviceRepository;
-    
-    @Bean
-    public ServiceRepository getServiceRepository() {
-        if(serviceRepository == null){
-            serviceRepository = ServiceRepositoryFactory.getServiceRepository();
-        }
-        return serviceRepository;
-    }
-    
-    public ServiceRepository getInstance() {
-        return this.serviceRepository;
-    }
-}
-```
+| reversal-url                 | The url provided by Daraja to be used to reverse a transaction                                                               |
+| reversal-callback-url        | The URL that will receive the callback upon a reversal of a transaction                                                      |
 
 ### Usage
 - You are ready to use the library.
@@ -178,7 +153,7 @@ MpesaQueryTransactionResponse response = Mpesa.queryTransaction(request);
 ```
 
 #### Query Account Balance(single config)
-- make the call to the framework with the conversation id
+- make the call to the framework with the mpesa username and password
 ```java
 import io.github.kathukyabrian.core.Mpesa;
 import io.github.kathukyabrian.dto.MpesaAccountBalanceResponse;
